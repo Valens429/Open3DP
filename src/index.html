@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'">
+  <title>Open3DP</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <div id="titulo">Sin título - Open3DP</div>
+
+  <header class="compacta">
+    <button id="btn-menu" data-icono="carpeta">Menú</button>
+    <div class="spacer"></div>
+    <nav id="tabs"></nav>
+    <div class="spacer"></div>
+    <button id="btn-pegar" data-icono="pegar" title="Pegar (Ctrl+V)">Pegar</button>
+    <button id="btn-undo" data-icono="deshacer" title="Deshacer (Ctrl+Z)">Deshacer</button>
+    <button id="btn-historial" data-icono="historial">Historial</button>
+    <button id="btn-redo" data-icono="rehacer" title="Rehacer (Ctrl+Y)">Rehacer</button>
+    <button id="btn-contraer" data-icono="chevron" title="Mostrar u ocultar nombres"></button>
+  </header>
+
+  <div id="cuerpo">
+  <div id="centro">
+  <div id="barra">
+    <button id="btn-seleccionar" data-icono="cursor">Seleccionar</button>
+    <button id="btn-recortar" data-icono="recortar">Recortar</button>
+    <button id="btn-magica" data-icono="magica" title="Separa un objeto del fondo">Selección mágica</button>
+    <div class="spacer"></div>
+    <button id="btn-vista3d" data-icono="vista3d">Vista 3D</button>
+    <button id="zoom-out" title="Alejar">−</button>
+    <input type="range" id="zoom" min="-100" max="100" value="0">
+    <button id="zoom-in" title="Acercar">+</button>
+    <span id="zoom-label">100%</span>
+    <button id="btn-mas" title="Más">⋯</button>
+  </div>
+
+  <main>
+    <section id="viewport">
+      <div id="stage-wrap">
+        <div id="stage">
+          <div id="lienzo">
+            <canvas id="paint"></canvas>
+            <canvas id="gl"></canvas>
+            <div id="filtro"></div>
+          </div>
+          <canvas id="ui"></canvas>
+          <textarea id="text-input" class="hidden" spellcheck="false"></textarea>
+        </div>
+        <div id="reflejo"></div>
+      </div>
+      <div id="escena3d" class="hidden"><canvas id="escena"></canvas><canvas id="escena-ui"></canvas></div>
+    </section>
+    <button id="btn-ayuda" class="hidden" title="Arrastra para dibujar la forma. Con Shift mantiene proporciones.">?</button>
+    <div id="acciones" class="hidden"></div>
+  </main>
+  </div>
+  <aside id="lateral"></aside>
+  </div>
+  <div id="flyout" class="hidden"></div>
+
+  <div id="historial" class="hidden">
+    <p>Historial</p>
+    <input type="range" id="hist-barra" min="0" max="0" value="0">
+    <p>Iniciar grabación</p>
+    <div class="fila-hist">
+      <label class="interruptor"><input type="checkbox" id="grabar"><i></i><span id="grabar-estado">Desactivado</span></label>
+      <button id="exportar-video" disabled>Exportar como video</button>
+    </div>
+  </div>
+
+  <div id="menu" class="hidden">
+    <nav id="menu-lista"></nav>
+    <section id="menu-contenido"></section>
+  </div>
+
+  <input type="file" id="file" accept=".o3dp,image/*" hidden>
+  <img id="impresion" alt="">
+
+  <script src="iconos.js"></script>
+  <script src="render3d.js"></script>
+  <script src="segmentar.js"></script>
+  <script src="app.js"></script>
+  <script src="pinceles.js"></script>
+  <script src="herramientas.js"></script>
+  <script src="objetos3d.js"></script>
+  <script src="magica.js"></script>
+  <script src="paneles.js"></script>
+</body>
+</html>
