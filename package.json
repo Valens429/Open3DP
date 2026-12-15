@@ -1,13 +1,13 @@
 {
   "name": "open3dp",
   "productName": "Open3DP",
-  "version": "0.7.0",
+  "version": "0.9.2",
   "description": "Editor de dibujo 2D y 3D para Windows",
   "author": "Open3DP",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win portable"
+    "dist": "electron-builder --win"
   },
   "build": {
     "appId": "org.open3dp.app",
@@ -18,10 +18,26 @@
       "src/**"
     ],
     "win": {
-      "target": "portable"
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.ico"
     },
     "portable": {
       "artifactName": "Open3DP-${version}.exe"
+    },
+    "extraResources": [
+      {
+        "from": "build/imagen.ico",
+        "to": "imagen.ico"
+      }
+    ],
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Open3DP-Instalar-${version}.exe",
+      "include": "build/instalador.nsh"
     }
   },
   "devDependencies": {

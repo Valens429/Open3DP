@@ -165,7 +165,8 @@ function magiaListo() {
   forma.putImageData(datos, 0, 0);
 
   const img = nuevoCanvas(w * K, h * K), c = img.getContext('2d');
-  c.drawImage(imagen, x0, y0, w, h, 0, 0, w * K, h * K);
+  // Sin fondo, el recorte lleva solo lo pintado: nada de blanco alrededor.
+  if (doc.fondo !== null) c.drawImage(imagen, x0, y0, w, h, 0, 0, w * K, h * K);
   c.drawImage(paint, x0 * K, y0 * K, w * K, h * K, 0, 0, w * K, h * K);
   c.globalCompositeOperation = 'destination-in';
   c.drawImage(forma.canvas, x0, y0, w, h, 0, 0, w * K, h * K);
@@ -184,11 +185,25 @@ function magiaListo() {
   const huecoDatos = forma.createImageData(W, H);
   gordo.forEach((v, i) => { if (v) huecoDatos.data[i * 4 + 3] = 255; });
   forma.putImageData(huecoDatos, 0, 0);
+  // En un lienzo sin fondo solo se rellena si alrededor del hueco hay imagen (una foto), no vacío.
+  let rellenar = rellenoFondo;
+  if (rellenar && doc.fondo === null) {
+    const copia = nuevoCanvas(W, H).getContext('2d', { willReadFrequently: true });
+    copia.drawImage(paint, 0, 0, W, H);
+    const px = copia.getImageData(0, 0, W, H).data;
+    let orilla = 0, opacos = 0;
+    for (let i = W; i < W * (H - 1); i++) {
+      if (gordo[i] || !(gordo[i - 1] || gordo[i + 1] || gordo[i - W] || gordo[i + W])) continue;
+      orilla++;
+      if (px[i * 4 + 3] > 250) opacos++;
+    }
+    rellenar = opacos > orilla / 2;
+  }
   pctx.save();
   pctx.globalCompositeOperation = 'destination-out';
   pctx.drawImage(forma.canvas, 0, 0, W, H);
   pctx.restore();
-  if (rellenoFondo) {
+  if (rellenar) {
     const lleno = imagen.getContext('2d').getImageData(0, 0, W, H);
     Segmentar.rellenarHueco(lleno.data, W, H, gordo);
     // Solo se pega la parte del hueco.

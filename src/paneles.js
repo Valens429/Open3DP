@@ -405,10 +405,11 @@ const PAGINAS = {
   guardarcomo: () => [
     titulo2('Guardar como'),
     grande('Proyecto Open3DP (.o3dp)', async () => { if (await guardarProyecto(true)) cerrarMenu(); }),
-    grande('Imagen (PNG)', () => { exportarPNG(); cerrarMenu(); }),
+    ...[['png', 'PNG'], ['jpg', 'JPG'], ['webp', 'WebP']].map(([t, n]) =>
+      grande(`Imagen ${n} (.${t})`, async () => { if (await guardarProyecto(true, t)) cerrarMenu(); })),
   ],
   compartir: () => [titulo2('Compartir'), grande('Copiar imagen al portapapeles', () => { terminarPendientes(); seleccion = -1; copiar(); cerrarMenu(); })],
-  ajustes: () => [titulo2('Configuración'), casilla('Mostrar el reflejo bajo el lienzo', estado.reflejo, v => { estado.reflejo = v; $('#reflejo').style.visibility = v ? '' : 'hidden'; })],
+  ajustes: () => [titulo2('Configuración'), casilla('Mostrar la bienvenida al iniciar', bienvenidaActivada(), activarBienvenida), casilla('Mostrar el reflejo bajo el lienzo', estado.reflejo, v => { estado.reflejo = v; $('#reflejo').style.visibility = v ? '' : 'hidden'; })],
   ayuda: () => [titulo2('Aprendizaje'), ...[
     ['Ctrl+Z / Ctrl+Y', 'Deshacer y rehacer'], ['Ctrl+C / X / V', 'Copiar, cortar y pegar'], ['Supr', 'Eliminar la selección'], ['Enter / Esc', 'Fijar o cancelar'],
     ['Ctrl+O / Ctrl+S', 'Abrir y guardar'], ['Rueda', 'Zoom hacia el puntero'], ['Botón derecho o central', 'Mover la vista (también Espacio + arrastrar)'], ['Ctrl+A', 'Seleccionar todo'], ['Shift', 'Proporciones en formas; girar objetos 3D'], ['Clic derecho', 'Girar un objeto 3D'],

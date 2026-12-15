@@ -75,6 +75,32 @@
     <section id="menu-contenido"></section>
   </div>
 
+  <div id="bienvenida" class="hidden" role="dialog" aria-modal="true" aria-labelledby="bv-titulo">
+    <div class="bv-caja">
+      <button id="bv-cerrar" title="Cerrar (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="bv-marca">
+        <svg class="bv-logo" viewBox="0 0 256 256" aria-hidden="true"><defs><linearGradient id="bv-f" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0a63b8"/><stop offset="1" stop-color="#6a4fe0"/></linearGradient></defs><rect x="8" y="8" width="240" height="240" rx="52" fill="url(#bv-f)"/><path d="M128 44l74 42-74 42-74-42z" fill="#fff"/><path d="M54 86l74 42v86l-74-42z" fill="#b9ccff"/><path d="M202 86l-74 42v86l74-42z" fill="#7f9cf0"/></svg>
+        <h1 id="bv-titulo">Open3DP</h1>
+      </div>
+      <div class="bv-tarjetas">
+        <button id="bv-nuevo" class="bv-tarjeta" title="Ctrl+N">
+          <span class="bv-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>
+          <strong>Nuevo</strong>
+        </button>
+        <button id="bv-abrir" class="bv-tarjeta" title="Ctrl+O">
+          <span class="bv-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
+          <strong>Abrir</strong>
+        </button>
+        <button id="bv-pegar" class="bv-tarjeta" title="Ctrl+V">
+          <span class="bv-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1z"/></svg></span>
+          <strong>Pegar</strong>
+        </button>
+      </div>
+      <div id="bv-aviso" role="status"></div>
+      <label class="bv-mostrar"><input type="checkbox" id="bv-mostrar"> Mostrar al iniciar</label>
+    </div>
+  </div>
+
   <input type="file" id="file" accept=".o3dp,image/*" hidden>
   <img id="impresion" alt="">
 
@@ -87,5 +113,6 @@
   <script src="objetos3d.js"></script>
   <script src="magica.js"></script>
   <script src="paneles.js"></script>
+  <script src="bienvenida.js"></script>
 </body>
 </html>

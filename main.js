@@ -2,7 +2,16 @@ const { app, BrowserWindow, Menu, ipcMain, dialog, clipboard, ClipboardItem } = 
 const fs = require('fs/promises');
 const path = require('path');
 
-function createWindow() {
+const ABRIBLES = /\.(png|jpe?g|webp|o3dp)$/i;
+const pendientes = new Map(); // id de la ventana -> archivo que debe abrir al cargar
+
+// El archivo con el que Windows llamó a la app (doble clic o "Abrir con").
+const archivoDe = (argv, carpeta) => {
+  const a = argv.slice(1).find(v => !v.startsWith('--') && ABRIBLES.test(v));
+  return a ? path.resolve(carpeta, a) : null;
+};
+
+function createWindow(archivo) {
   const win = new BrowserWindow({
     width: 1280,
     height: 820,
@@ -14,6 +23,7 @@ function createWindow() {
     backgroundColor: '#232327',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
+  if (archivo) pendientes.set(win.webContents.id, archivo);
   win.maximize();
   win.loadFile(path.join(__dirname, 'src', 'index.html'));
   win.webContents.on('will-prevent-unload', event => {
@@ -25,17 +35,28 @@ function createWindow() {
   });
 }
 
-// Solo se sobrescribe sin preguntar un proyecto .o3dp ya abierto o guardado.
-ipcMain.handle('guardar', async (event, ruta, nombre, datos) => {
-  if (!ruta || !ruta.toLowerCase().endsWith('.o3dp')) {
-    const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
-      defaultPath: nombre, filters: [{ name: 'Proyecto Open3DP', extensions: ['o3dp'] }],
-    });
-    if (r.canceled) return null;
-    ruta = r.filePath;
-  }
-  await fs.writeFile(ruta, datos, 'utf8');
-  return ruta;
+const FILTROS = {
+  o3dp: { name: 'Proyecto Open3DP', extensions: ['o3dp'] },
+  png: { name: 'Imagen PNG', extensions: ['png'] },
+  jpg: { name: 'Imagen JPG', extensions: ['jpg', 'jpeg'] },
+  webp: { name: 'Imagen WebP', extensions: ['webp'] },
+};
+ipcMain.handle('archivo-inicial', async event => {
+  const ruta = pendientes.get(event.sender.id);
+  pendientes.delete(event.sender.id);
+  if (!ruta) return null;
+  try { return { ruta, datos: await fs.readFile(ruta) }; } catch { return { ruta, datos: null }; }
+});
+ipcMain.handle('elegir-ruta', async (event, nombre, tipo) => {
+  const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), { defaultPath: nombre, filters: [FILTROS[tipo]] });
+  return r.canceled ? null : r.filePath;
+});
+// Se escribe aparte y luego se renombra, para no dejar el original a medias si algo falla.
+ipcMain.handle('escribir', async (_e, ruta, datos) => {
+  if (!ABRIBLES.test(ruta)) throw new Error('formato');
+  const temporal = ruta + '.tmp';
+  await fs.writeFile(temporal, datos);
+  await fs.rename(temporal, ruta);
 });
 ipcMain.on('tema-titulo', (event, claro) => {
   BrowserWindow.fromWebContents(event.sender).setTitleBarOverlay(claro
@@ -54,8 +75,14 @@ ipcMain.handle('leer-imagen', async () => {
   return null;
 });
 
-app.whenReady().then(() => {
-  Menu.setApplicationMenu(null);
-  createWindow();
-});
+// Una sola instancia: cada archivo nuevo se abre en otra ventana.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', (_e, argv, carpeta) => createWindow(archivoDe(argv, carpeta)));
+  app.whenReady().then(() => {
+    Menu.setApplicationMenu(null);
+    createWindow(archivoDe(process.argv, process.cwd()));
+  });
+}
 app.on('window-all-closed', () => app.quit());

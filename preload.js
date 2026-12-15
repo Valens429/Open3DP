@@ -2,7 +2,9 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('escritorio', {
-  guardar: (ruta, nombre, datos) => ipcRenderer.invoke('guardar', ruta, nombre, datos),
+  archivoInicial: () => ipcRenderer.invoke('archivo-inicial'),
+  elegirRuta: (nombre, tipo) => ipcRenderer.invoke('elegir-ruta', nombre, tipo),
+  escribir: (ruta, datos) => ipcRenderer.invoke('escribir', ruta, datos),
   copiarImagen: url => ipcRenderer.invoke('copiar-imagen', url),
   leerImagen: () => ipcRenderer.invoke('leer-imagen'),
   temaTitulo: claro => ipcRenderer.send('tema-titulo', claro),

@@ -196,12 +196,12 @@ function objetosDeEscena() {
   const plano = (extra, x, y, z) => ({ tipo: 'plano', x, y, z, size: 1, rot: [0, 0, 0], esp: [doc.w, doc.h, 1], sinLuz: true, ...extra });
   const fijos = [];
   if (doc.verLienzo) {
-    fijos.push(plano({ color: '#c3c5c1' }, doc.w / 2 + 16, doc.h / 2 + 22, -6));
+    if (doc.fondo !== null) fijos.push(plano({ color: '#c3c5c1' }, doc.w / 2 + 16, doc.h / 2 + 22, -6));
     fijos.push(plano({ textura: 'lienzo', color: '#ffffff' }, doc.w / 2, doc.h / 2, 0));
   }
   return fijos;
 }
-const fijosEnEscena = () => (doc.verLienzo ? 2 : 0);
+const fijosEnEscena = () => (!doc.verLienzo ? 0 : doc.fondo === null ? 1 : 2);
 
 function dibujarEscena() {
   const dpr = window.devicePixelRatio || 1;
@@ -309,4 +309,5 @@ const soltar3d = () => {
 escenaUI.addEventListener('pointerup', soltar3d);
 escenaUI.addEventListener('pointercancel', soltar3d);
 escenaUI.addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('resize', () => { if (enVista3D()) dibujarEscena(); else colocar(); });
+addEventListener('resize', () => { if (enVista3D()) dibujarEscena(); });
+new ResizeObserver(() => { colocar(); pintarUI(); }).observe($('#viewport'));

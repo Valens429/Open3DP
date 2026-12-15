@@ -421,10 +421,10 @@ const esquinas = c => [
 ];
 function pintarUI() {
   if (enVista3D()) { dibujarEscena(); return; }
-  const e = ui.width / (doc.w + 2 * MARGEN);
   uctx.setTransform(1, 0, 0, 1, 0, 0);
   uctx.clearRect(0, 0, ui.width, ui.height);
-  uctx.setTransform(e, 0, 0, e, MARGEN * e, MARGEN * e);
+  uctx.setTransform(marcoUI.e, 0, 0, marcoUI.e, -marcoUI.x, -marcoUI.y);
+  uctx.imageSmoothingEnabled = !stage.classList.contains('pixelado');
   const u = 1 / zoom;
 
   if (trazo) pintarCapa(uctx, trazo);
@@ -479,9 +479,12 @@ function pintarUI() {
     uctx.lineWidth = u;
     uctx.setLineDash([4 * u, 4 * u]);
   }
+  // El marco del lienzo es una línea gris fina, como en el original.
+  if (caja.lienzo || gesto?.tipo === 'lienzo') { uctx.strokeStyle = '#8f9392'; uctx.lineWidth = u; }
   uctx.strokeRect(caja.x, caja.y, caja.w, caja.h);
   uctx.setLineDash([]);
   uctx.fillStyle = '#fff';
+  if (caja.lienzo || gesto?.tipo === 'lienzo') uctx.strokeStyle = '#1f1d55';
   for (const [, x, y] of esquinas(caja)) {
     uctx.fillRect(x - TIRADOR * u, y - TIRADOR * u, 2 * TIRADOR * u, 2 * TIRADOR * u);
     uctx.strokeRect(x - TIRADOR * u, y - TIRADOR * u, 2 * TIRADOR * u, 2 * TIRADOR * u);
@@ -508,8 +511,8 @@ function pintarUI() {
 
 /* ---------- Puntero ---------- */
 const punto = e => {
-  const r = ui.getBoundingClientRect();
-  return { x: (e.clientX - r.left) / zoom - MARGEN, y: (e.clientY - r.top) / zoom - MARGEN };
+  const r = stage.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / zoom, y: (e.clientY - r.top) / zoom };
 };
 const cerca = (p, x, y, radio) => Math.hypot(p.x - x, p.y - y) <= radio / zoom;
 const dentroDe = (p, c) => p.x >= c.x && p.y >= c.y && p.x <= c.x + c.w && p.y <= c.y + c.h;

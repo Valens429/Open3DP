@@ -123,8 +123,22 @@ function colocar() {
   const v = $('#viewport'), w = $('#stage-wrap');
   const x = Math.round((v.clientWidth - doc.w * zoom) / 2 + desp.x), y = Math.round((v.clientHeight - doc.h * zoom) / 2 + desp.y);
   w.style.transform = `translate(${x}px, ${y}px)`;
+  encuadrarUI(x, y);
 }
-// Capa de interfaz y objetos 3D se dibujan con los píxeles que ocupan en pantalla.
+// La capa de interfaz cubre solo lo que se ve, a la resolución de la pantalla:
+// así marcos y tiradores siguen nítidos con cualquier zoom.
+let marcoUI = { x: 0, y: 0, e: 1 };
+function encuadrarUI(x, y) {
+  const v = $('#viewport'), dpr = window.devicePixelRatio || 1, m = MARGEN * zoom;
+  const x0 = Math.floor(Math.max(-m, -x)), y0 = Math.floor(Math.max(-m, -y));
+  const x1 = Math.ceil(Math.min(doc.w * zoom + m, v.clientWidth - x)), y1 = Math.ceil(Math.min(doc.h * zoom + m, v.clientHeight - y));
+  const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
+  Object.assign(ui.style, { left: x0 + 'px', top: y0 + 'px', width: w + 'px', height: h + 'px' });
+  const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+  if (ui.width !== pw || ui.height !== ph) { ui.width = pw; ui.height = ph; }
+  marcoUI = { x: x0 * dpr, y: y0 * dpr, e: zoom * dpr };
+}
+// Los objetos 3D se dibujan con los píxeles que ocupan en pantalla.
 function ajustarResolucion() {
   const real = zoom * (window.devicePixelRatio || 1);
   const poner = (c, w, h) => {
@@ -133,8 +147,6 @@ function ajustarResolucion() {
     c.width = w; c.height = h;
     return true;
   };
-  const eu = Math.min(real, Math.sqrt(16e6 / ((doc.w + 2 * MARGEN) * (doc.h + 2 * MARGEN))));
-  poner(ui, (doc.w + 2 * MARGEN) * eu, (doc.h + 2 * MARGEN) * eu);
   const eg = Math.min(Math.max(real, 1), Math.sqrt(12e6 / (doc.w * doc.h)));
   if (poner(glc, doc.w * eg, doc.h * eg)) dibujarObjetos();
   stage.classList.toggle('pixelado', real >= detalle * 2);
@@ -158,10 +170,6 @@ function aplicarZoom(z, foco) {
   }
   stage.style.width = doc.w * zoom + 'px';
   stage.style.height = doc.h * zoom + 'px';
-  Object.assign(ui.style, {
-    left: -MARGEN * zoom + 'px', top: -MARGEN * zoom + 'px',
-    width: (doc.w + 2 * MARGEN) * zoom + 'px', height: (doc.h + 2 * MARGEN) * zoom + 'px',
-  });
   ajustarResolucion();
   if (!enVista3D()) zoomVisible(zoom);
   colocar();
@@ -171,6 +179,7 @@ function aplicarZoom(z, foco) {
 function mover_vista(dx, dy) {
   desp = { x: desp.x + dx, y: desp.y + dy };
   colocar();
+  pintarUI();
 }
 function ajustarZoom() {
   const v = $('#viewport');
@@ -266,23 +275,49 @@ function datosProyecto() {
   for (const o of doc.objetos) if (o.textura) imagenes[o.textura] = R3D.textura(o.textura).toDataURL();
   return JSON.stringify({ app: 'Open3DP', version: 2, ...doc, mallas: usadas, texturas: imagenes, pintura: paint.toDataURL() });
 }
-async function guardarProyecto(como = false) {
+const TIPOS = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
+const extension = ruta => ruta?.split('.').pop().toLowerCase() ?? '';
+
+// La imagen aplanada en el formato pedido (JPG no admite transparencia).
+function imagenEn(tipo) {
+  let c = componer();
+  if (tipo === 'jpg' || tipo === 'jpeg') {
+    const plano = nuevoCanvas(c.width, c.height), x = plano.getContext('2d');
+    x.fillStyle = '#ffffff';
+    x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(c, 0, 0);
+    c = plano;
+  }
+  return new Promise(ok => c.toBlob(ok, TIPOS[tipo], 0.95));
+}
+
+// Guarda en `tipo`; sin `como`, sobrescribe el archivo abierto en su mismo formato.
+async function guardarProyecto(como = false, tipo = null) {
   terminarPendientes();
-  const datos = datosProyecto();
-  if (nativo) {
-    const ruta = await nativo.guardar(como ? null : rutaProyecto, 'proyecto.o3dp', datos);
-    if (!ruta) return false;
-    rutaProyecto = ruta;
-  } else {
-    descargar('proyecto.o3dp', new Blob([datos], { type: 'application/json' }));
+  const actual = extension(rutaProyecto);
+  tipo ??= actual || 'o3dp';
+  const nombre = (rutaProyecto ? rutaProyecto.split(/[\\/]/).pop().replace(/\.\w+$/, '') : tipo === 'o3dp' ? 'proyecto' : 'dibujo') + '.' + tipo;
+  const datos = async t => (t === 'o3dp' ? new TextEncoder().encode(datosProyecto()) : new Uint8Array(await (await imagenEn(t)).arrayBuffer()));
+  // Una imagen exportada desde un proyecto es una copia: el proyecto sigue abierto.
+  const copia = actual === 'o3dp' && tipo !== 'o3dp';
+  try {
+    if (nativo) {
+      const ruta = !como && rutaProyecto && !copia ? rutaProyecto : await nativo.elegirRuta(nombre, tipo);
+      if (!ruta) return false;
+      await nativo.escribir(ruta, await datos(extension(ruta) in TIPOS ? extension(ruta) : 'o3dp'));
+      if (copia) return true;
+      rutaProyecto = ruta;
+    } else {
+      descargar(nombre, new Blob([await datos(tipo)]));
+      if (copia) return true;
+    }
+  } catch {
+    alert('No se pudo guardar el archivo.');
+    return false;
   }
   sucio = false;
   actualizarTitulo();
   return true;
-}
-function exportarPNG() {
-  terminarPendientes();
-  componer().toBlob(b => descargar('dibujo.png', b), 'image/png');
 }
 const cargarImagen = src => new Promise((ok, mal) => {
   const i = new Image();
@@ -297,7 +332,7 @@ async function imagenDeArchivo(archivo) {
 }
 const limitar = v => Math.min(4096, Math.max(16, Math.round(+v) || 16));
 
-async function abrir(archivo) {
+async function abrir(archivo, ruta = nativo?.rutaDe(archivo) || null) {
   terminarPendientes();
   try {
     const esProyecto = archivo.name.toLowerCase().endsWith('.o3dp');
@@ -328,13 +363,22 @@ async function abrir(archivo) {
     ajustarLienzo();
     pctx.clearRect(0, 0, doc.w, doc.h);
     pctx.drawImage(img, 0, 0, doc.w, doc.h);
-    rutaProyecto = esProyecto && nativo ? nativo.rutaDe(archivo) : null;
+    // Las imágenes con transparencia se abren sin fondo para no perderla al guardar.
+    const reducida = !esProyecto && (doc.w < img.width || doc.h < img.height);
+    if (!esProyecto && extension(archivo.name) !== 'jpg' && extension(archivo.name) !== 'jpeg') {
+      const px = pctx.getImageData(0, 0, paint.width, paint.height).data;
+      for (let i = 3; i < px.length; i += 4) if (px[i] < 255) { doc.fondo = null; break; }
+      ajustarLienzo();
+    }
+    // Una imagen reducida no se puede sobrescribir: se perdería resolución.
+    rutaProyecto = reducida ? null : ruta;
     sucio = false;
     actualizarTitulo();
     seleccion = -1;
     ajustarZoom();
     redibujar();
     refrescar();
+    if (reducida) alert('La imagen era muy grande y se redujo a 4096 px. Al guardar se creará una copia.');
   } catch {
     alert('No se pudo abrir el archivo.');
   }

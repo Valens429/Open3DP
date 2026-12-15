@@ -12,7 +12,9 @@ Editor de dibujo 2D y 3D para Windows, con una organización inspirada en Paint 
 - **Vista 3D** con cámara en perspectiva.
 - **Selección, recorte y selección mágica** para separar un objeto del fondo.
 - Efectos de luz y tamaño del lienzo, con deshacer y rehacer.
-- Proyectos propios `.o3dp` y exportación de imágenes.
+- Abre y guarda PNG, JPG, WebP y proyectos propios `.o3dp`.
+
+Al abrirla aparece una pantalla de bienvenida (Nuevo, Abrir, Pegar) que se puede desactivar.
 
 ## Capturas
 
@@ -33,7 +35,13 @@ Hace falta [Node.js](https://nodejs.org/).
 
     npm run dist
 
-El `.exe` portable queda en `dist/`. No está firmado, así que Windows puede mostrar un aviso al abrirlo.
+En `dist/` quedan el instalador (`Open3DP-Instalar-x.y.z.exe`) y una versión portable. No están firmados, así que Windows puede mostrar un aviso al abrirlos.
+
+## Usarlo como programa predeterminado
+
+Solo el instalador registra los formatos. Después de instalar: clic derecho en una imagen → **Abrir con** → **Elegir otra aplicación** → Open3DP → **Siempre**. Hay que repetirlo por cada formato (`.png`, `.jpg`, `.webp`).
+
+`Ctrl+S` sobrescribe la imagen abierta en su mismo formato.
 
 ## Ratón y selección
 
@@ -64,6 +72,7 @@ Electron, con HTML, CSS y JavaScript sin frameworks.
 - `src/objetos3d.js`: controles de los objetos 3D y la Vista 3D.
 - `src/magica.js`, `src/segmentar.js`: selección mágica y recorte automático.
 - `src/herramientas.js`: formas, texto, selección, recorte y puntero.
+- `src/bienvenida.js`: pantalla de inicio y arranque con un archivo.
 - `src/paneles.js`: barras, panel derecho, menú y atajos.
 - `src/render3d.js`: sólidos, modelos, garabatos y texto 3D (WebGL).
 - `src/iconos.js`: iconos propios y contornos de las formas.
@@ -74,4 +83,5 @@ Electron, con HTML, CSS y JavaScript sin frameworks.
 - Los objetos 3D quedan encima de la pintura y no se puede pintar sobre ellos.
 - Las curvas tienen una forma fija; no se editan sus puntos.
 - La selección mágica se basa en el color: con fondos parecidos al objeto hay que corregir a mano.
-- Sin icono propio ni firma digital.
+- Sin firma digital.
+- Al sobrescribir una foto se pierden sus metadatos (EXIF) y, si era un WebP animado, la animación.
