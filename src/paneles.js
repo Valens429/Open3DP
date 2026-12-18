@@ -24,11 +24,11 @@ function el(tag, props = {}, ...hijos) {
   n.append(...hijos);
   return n;
 }
-const sub = t => el('h4', { textContent: t });
-const ayuda = t => el('p', { className: 'ayuda', textContent: t });
+const sub = t => el('h4', { textContent: tr(t) });
+const ayuda = t => el('p', { className: 'ayuda', textContent: tr(t) });
 const fila = (...h) => el('div', { className: 'fila' }, ...h);
 function boton(html, onclick, { activo = false, titulo = '' } = {}) {
-  return el('button', { innerHTML: html, onclick, title: titulo, className: activo ? 'active' : '' });
+  return el('button', { innerHTML: tr(html), onclick, title: tr(titulo), className: activo ? 'active' : '' });
 }
 const rejilla = (items, actual, alElegir, dibujo = svg) => el('div', { className: 'grid' }, ...items.map(([id, nombre]) => {
   const b = boton(dibujo(id), () => alElegir(id), { activo: id === actual, titulo: nombre });
@@ -37,7 +37,7 @@ const rejilla = (items, actual, alElegir, dibujo = svg) => el('div', { className
 }));
 
 // Deslizador con caja numérica. `empezar` se llama una vez antes del primer cambio.
-const cajaNum = (input, sufijo) => el('span', { className: 'caja-num' }, input, sufijo);
+const cajaNum = (input, sufijo) => el('span', { className: 'caja-num' }, input, tr(sufijo));
 
 function deslizador(nombre, min, max, valor, cambiar, empezar, sufijo = '') {
   const num = el('input', { type: 'number', min, max, value: Math.round(valor) });
@@ -53,20 +53,20 @@ function deslizador(nombre, min, max, valor, cambiar, empezar, sufijo = '') {
   rango.oninput = () => poner(rango.value, rango);
   num.onchange = () => { poner(num.value, num); num.value = rango.value; activo = false; };
   rango.onchange = () => { activo = false; };
-  return el('div', { className: 'campo' }, el('div', { className: 'cab' }, nombre, cajaNum(num, sufijo)), rango);
+  return el('div', { className: 'campo' }, el('div', { className: 'cab' }, tr(nombre), cajaNum(num, sufijo)), rango);
 }
 function interruptor(nombre, valor, cambiar) {
   const i = el('input', { type: 'checkbox', checked: valor });
   i.onchange = () => cambiar(i.checked);
-  return el('div', {}, el('div', { textContent: nombre }), el('label', { className: 'interruptor' }, i, el('i'), valor ? 'Activado' : 'Desactivado'));
+  return el('div', {}, el('div', { textContent: tr(nombre) }), el('label', { className: 'interruptor' }, i, el('i'), tr(valor ? 'Activado' : 'Desactivado')));
 }
 function casilla(nombre, valor, cambiar) {
   const i = el('input', { type: 'checkbox', checked: valor });
   i.onchange = () => cambiar(i.checked);
-  return el('label', { className: 'casilla' }, i, nombre);
+  return el('label', { className: 'casilla' }, i, tr(nombre));
 }
 function desplegable(opciones, valor, cambiar) {
-  const s = el('select', {}, ...opciones.map(([v, t]) => el('option', { value: v, textContent: t })));
+  const s = el('select', {}, ...opciones.map(([v, t]) => el('option', { value: v, textContent: tr(t) })));
   s.value = valor;
   s.onchange = () => cambiar(s.value);
   return s;
@@ -111,9 +111,9 @@ function panelTrazo() {
 function panelTexto() {
   const cambiar = () => { if (textoPos) estiloTexto(); refrescar(); };
   const marca = (clave, html, titulo) => boton(html, () => { estado[clave] = !estado[clave]; cambiar(); }, { activo: estado[clave], titulo });
-  const tam = el('input', { type: 'number', className: 'texto-num', min: 8, max: 300, value: estado.tamTexto, title: 'Tamaño' });
+  const tam = el('input', { type: 'number', className: 'texto-num', min: 8, max: 300, value: estado.tamTexto, title: tr('Tamaño') });
   tam.onchange = () => { estado.tamTexto = Math.min(300, Math.max(8, +tam.value || 48)); cambiar(); };
-  const color = el('input', { type: 'color', value: estado.color, title: 'Color del texto' });
+  const color = el('input', { type: 'color', value: estado.color, title: tr('Color del texto') });
   color.onchange = () => elegirColor(color.value);
   const partes = [
     desplegable(['Segoe UI', 'Arial', 'Georgia', 'Times New Roman', 'Consolas', 'Comic Sans MS', 'Impact'].map(f => [f, f]), estado.fuente, v => { estado.fuente = v; cambiar(); }),
@@ -158,7 +158,7 @@ function panelEfectos() {
     b.style.background = f ?? '#dde2e6';
     return b;
   }));
-  return [el('h4', { innerHTML: `Filtrar: <b>${doc.filtro ? 'Personalizado' : 'Predeterminado'}</b>` }), filtros, sub('Rueda de iluminación'), ruedaLuz()];
+  return [el('h4', { innerHTML: `${tr('Filtrar')}: <b>${tr(doc.filtro ? 'Personalizado' : 'Predeterminado')}</b>` }), filtros, sub('Rueda de iluminación'), ruedaLuz()];
 }
 function panelLienzo() {
   const enPx = estado.unidad === 'px';
@@ -178,7 +178,7 @@ function panelLienzo() {
   };
   iw.onchange = () => aplicar(iw);
   ih.onchange = () => aplicar(ih);
-  const fondo = el('input', { type: 'color', value: doc.fondo ?? '#ffffff', title: 'Color de fondo', disabled: doc.fondo === null });
+  const fondo = el('input', { type: 'color', value: doc.fondo ?? '#ffffff', title: tr('Color de fondo'), disabled: doc.fondo === null });
   fondo.onchange = () => { guardarPaso(); doc.fondo = fondo.value; ajustarLienzo(); refrescar(); };
   return [
     interruptor('Mostrar el lienzo', doc.verLienzo, v => { guardarPaso(); doc.verLienzo = v; ajustarLienzo(); refrescar(); }),
@@ -186,7 +186,7 @@ function panelLienzo() {
     fondo,
     el('hr'),
     sub('Cambiar el tamaño del lienzo'),
-    fila(el('label', {}, 'Ancho', cajaNum(iw, enPx ? 'píxeles' : '%')), el('label', {}, 'Altura', cajaNum(ih, enPx ? 'píxeles' : '%'))),
+    fila(el('label', {}, tr('Ancho'), cajaNum(iw, enPx ? 'píxeles' : '%')), el('label', {}, tr('Altura'), cajaNum(ih, enPx ? 'píxeles' : '%'))),
     casilla('Bloquear relación de aspecto', estado.bloquear, v => { estado.bloquear = v; }),
     casilla('Cambiar el tamaño de la imagen con el lienzo', estado.escalarImagen, v => { estado.escalarImagen = v; }),
     desplegable([['px', 'Píxeles'], ['%', 'Porcentaje']], estado.unidad, v => { estado.unidad = v; refrescar(); }),
@@ -237,7 +237,7 @@ const duplicarObjeto = () => {
   const o = doc.objetos[seleccion];
   if (o) agregarObjeto({ ...clonar(o), x: o.x + 40, y: o.y + 40 });
 };
-const conTexto = (icono, texto, fn) => boton(svg(icono) + texto, fn);
+const conTexto = (icono, texto, fn) => boton(svg(icono) + tr(texto), fn);
 const panelCopiar = () => [
   fila(conTexto('copiar', 'Copiar', copiar), conTexto('cortar', 'Cortar', cortar)),
   fila(conTexto('pegar', 'Pegar', pegar), conTexto('borrar', 'Eliminar', eliminar)),
@@ -248,7 +248,7 @@ const panelVoltear = () => flotante
   : [fila(conTexto('voltear', 'Horizontal', () => voltearObjeto(0)), conTexto('voltearv', 'Vertical', () => voltearObjeto(1))), fila(conTexto('cubo', 'Profundidad', () => voltearObjeto(2)))];
 
 const mosaico = (dibujo, texto, fn, apagado = false) => {
-  const b = boton(`${dibujo}<span>${texto}</span>`, fn);
+  const b = boton(`${dibujo}<span>${tr(texto)}</span>`, fn);
   b.disabled = apagado;
   return b;
 };
@@ -395,8 +395,8 @@ const MENU = [
   ['atras', 'Atrás'], null, ['nuevo', 'Nuevo'], ['carpeta', 'Abrir'], ['insertar', 'Insertar'], ['guardar', 'Guardar'], ['guardarcomo', 'Guardar como'], null,
   ['imprimir', 'Imprimir'], ['compartir', 'Compartir'], 'espacio', null, ['ajustes', 'Configuración'], ['ayuda', 'Aprendizaje'],
 ];
-const grande = (texto, fn) => el('button', { textContent: texto, onclick: fn });
-const titulo2 = t => el('h2', { textContent: t });
+const grande = (texto, fn) => el('button', { textContent: tr(texto), onclick: fn });
+const titulo2 = t => el('h2', { textContent: tr(t) });
 let insertando = false;
 
 const PAGINAS = {
@@ -406,14 +406,14 @@ const PAGINAS = {
     titulo2('Guardar como'),
     grande('Proyecto Open3DP (.o3dp)', async () => { if (await guardarProyecto(true)) cerrarMenu(); }),
     ...[['png', 'PNG'], ['jpg', 'JPG'], ['webp', 'WebP']].map(([t, n]) =>
-      grande(`Imagen ${n} (.${t})`, async () => { if (await guardarProyecto(true, t)) cerrarMenu(); })),
+      grande(`${tr('Imagen')} ${n} (.${t})`, async () => { if (await guardarProyecto(true, t)) cerrarMenu(); })),
   ],
   compartir: () => [titulo2('Compartir'), grande('Copiar imagen al portapapeles', () => { terminarPendientes(); seleccion = -1; copiar(); cerrarMenu(); })],
-  ajustes: () => [titulo2('Configuración'), casilla('Mostrar la bienvenida al iniciar', bienvenidaActivada(), activarBienvenida), casilla('Mostrar el reflejo bajo el lienzo', estado.reflejo, v => { estado.reflejo = v; $('#reflejo').style.visibility = v ? '' : 'hidden'; })],
+  ajustes: () => [titulo2('Configuración'), el('label', { className: 'idioma' }, tr('Idioma'), desplegable([['es', 'Español'], ['en', 'English']], idioma, v => cambiarIdioma(v, !sucio && !rutaProyecto))), casilla('Mostrar la bienvenida al iniciar', bienvenidaActivada(), activarBienvenida), casilla('Mostrar el reflejo bajo el lienzo', estado.reflejo, v => { estado.reflejo = v; $('#reflejo').style.visibility = v ? '' : 'hidden'; })],
   ayuda: () => [titulo2('Aprendizaje'), ...[
     ['Ctrl+Z / Ctrl+Y', 'Deshacer y rehacer'], ['Ctrl+C / X / V', 'Copiar, cortar y pegar'], ['Supr', 'Eliminar la selección'], ['Enter / Esc', 'Fijar o cancelar'],
     ['Ctrl+O / Ctrl+S', 'Abrir y guardar'], ['Rueda', 'Zoom hacia el puntero'], ['Botón derecho o central', 'Mover la vista (también Espacio + arrastrar)'], ['Ctrl+A', 'Seleccionar todo'], ['Shift', 'Proporciones en formas; girar objetos 3D'], ['Clic derecho', 'Girar un objeto 3D'],
-  ].map(([k, t]) => el('p', {}, el('kbd', { textContent: k }), t))],
+  ].map(([k, t]) => el('p', {}, el('kbd', { textContent: tr(k) }), tr(t)))],
 };
 
 function abrirMenu(pagina = 'carpeta') {
@@ -435,7 +435,7 @@ function mostrarPagina(id) {
 async function pulsarMenu(id) {
   if (id === 'atras') cerrarMenu();
   else if (id === 'nuevo') {
-    if (sucio && !confirm('Hay cambios sin guardar. ¿Crear un dibujo nuevo de todos modos?')) return;
+    if (sucio && !confirm(tr('Hay cambios sin guardar. ¿Crear un dibujo nuevo de todos modos?'))) return;
     nuevo(); cerrarMenu();
   } else if (id === 'guardar') { if (await guardarProyecto()) cerrarMenu(); }
   else if (id === 'imprimir') { cerrarMenu(); imprimir(); }
@@ -447,14 +447,14 @@ document.querySelectorAll('[data-icono]').forEach(b => {
   b.innerHTML = svg(b.dataset.icono) + (b.textContent ? `<span>${b.textContent}</span>` : '');
 });
 $('#tabs').append(...PESTANAS.map(([id, ic, nombre]) => {
-  const b = boton(`${svg(ic)}<span>${nombre}</span>`, () => cambiarPestana(id), { titulo: nombre });
+  const b = boton(`${svg(ic)}<span>${tr(nombre)}</span>`, () => cambiarPestana(id), { titulo: nombre });
   b.dataset.id = id;
   return b;
 }));
 $('#menu-lista').append(...MENU.map(m => {
   if (m === null) return el('hr');
   if (m === 'espacio') return el('div', { className: 'spacer' });
-  const b = boton(`${svg(m[0])}<span>${m[1]}</span>`, () => pulsarMenu(m[0]));
+  const b = boton(`${svg(m[0])}<span>${tr(m[1])}</span>`, () => pulsarMenu(m[0]));
   b.dataset.id = m[0];
   return b;
 }));
@@ -469,7 +469,7 @@ $('#hist-barra').oninput = e => irAPaso(+e.target.value);
 $('#grabar').onchange = e => {
   grabando = e.target.checked;
   if (grabando) cuadros = [componer()];
-  $('#grabar-estado').textContent = grabando ? 'Activado' : 'Desactivado';
+  $('#grabar-estado').textContent = tr(grabando ? 'Activado' : 'Desactivado');
   $('#exportar-video').disabled = grabando || cuadros.length < 2;
 };
 $('#exportar-video').onclick = e => grabacionAVideo(e.currentTarget);
@@ -480,7 +480,7 @@ $('#btn-magica').onclick = () => cambiarModo('magica');
 $('#btn-vista3d').onclick = () => { cerrarEmergentes(); vista3D(!enVista3D()); };
 $('#btn-ayuda').onclick = e => alert(e.currentTarget.title);
 $('#btn-mas').onclick = () => (enVista3D() ? vista3D(true) : ajustarZoom());
-$('#btn-mas').title = 'Ajustar a la ventana';
+$('#btn-mas').title = tr('Ajustar a la ventana');
 const cambiarZoom = f => (enVista3D() ? zoomCamara(f(camara.zoom)) : aplicarZoom(f(zoom)));
 $('#zoom').oninput = e => cambiarZoom(() => 10 ** (e.target.value / 100));
 $('#zoom-in').onclick = () => cambiarZoom(z => z * 1.2);
@@ -492,8 +492,8 @@ $('#file').onchange = async e => {
   if (!f) return;
   cerrarMenu();
   if (insertando && !f.name.toLowerCase().endsWith('.o3dp')) {
-    try { pegarImagen(await imagenDeArchivo(f)); } catch { alert('No se pudo abrir el archivo.'); }
-  } else if (!sucio || confirm('Hay cambios sin guardar. ¿Abrir de todos modos?')) {
+    try { pegarImagen(await imagenDeArchivo(f)); } catch { alert(tr('No se pudo abrir el archivo.')); }
+  } else if (!sucio || confirm(tr('Hay cambios sin guardar. ¿Abrir de todos modos?'))) {
     abrir(f);
   }
 };

@@ -1,7 +1,7 @@
 {
   "name": "open3dp",
   "productName": "Open3DP",
-  "version": "0.9.2",
+  "version": "0.10.0",
   "description": "Editor de dibujo 2D y 3D para Windows",
   "author": "Open3DP",
   "main": "main.js",

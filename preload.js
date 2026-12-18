@@ -2,6 +2,7 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('escritorio', {
+  idioma: codigo => ipcRenderer.send('idioma', codigo),
   archivoInicial: () => ipcRenderer.invoke('archivo-inicial'),
   elegirRuta: (nombre, tipo) => ipcRenderer.invoke('elegir-ruta', nombre, tipo),
   escribir: (ruta, datos) => ipcRenderer.invoke('escribir', ruta, datos),

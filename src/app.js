@@ -88,7 +88,7 @@ function rehacer() {
   botonesHistorial();
 }
 function actualizarTitulo() {
-  const nombre = rutaProyecto ? rutaProyecto.split(/[\\/]/).pop().replace(/\.o3dp$/i, '') : 'Sin título';
+  const nombre = rutaProyecto ? rutaProyecto.split(/[\\/]/).pop().replace(/\.o3dp$/i, '') : tr('Sin título');
   $('#titulo').textContent = document.title = `${nombre}${sucio ? '*' : ''} - Open3DP`;
 }
 function botonesHistorial() {
@@ -296,7 +296,7 @@ async function guardarProyecto(como = false, tipo = null) {
   terminarPendientes();
   const actual = extension(rutaProyecto);
   tipo ??= actual || 'o3dp';
-  const nombre = (rutaProyecto ? rutaProyecto.split(/[\\/]/).pop().replace(/\.\w+$/, '') : tipo === 'o3dp' ? 'proyecto' : 'dibujo') + '.' + tipo;
+  const nombre = (rutaProyecto ? rutaProyecto.split(/[\\/]/).pop().replace(/\.\w+$/, '') : tr(tipo === 'o3dp' ? 'proyecto' : 'dibujo')) + '.' + tipo;
   const datos = async t => (t === 'o3dp' ? new TextEncoder().encode(datosProyecto()) : new Uint8Array(await (await imagenEn(t)).arrayBuffer()));
   // Una imagen exportada desde un proyecto es una copia: el proyecto sigue abierto.
   const copia = actual === 'o3dp' && tipo !== 'o3dp';
@@ -312,7 +312,7 @@ async function guardarProyecto(como = false, tipo = null) {
       if (copia) return true;
     }
   } catch {
-    alert('No se pudo guardar el archivo.');
+    alert(tr('No se pudo guardar el archivo.'));
     return false;
   }
   sucio = false;
@@ -378,9 +378,9 @@ async function abrir(archivo, ruta = nativo?.rutaDe(archivo) || null) {
     ajustarZoom();
     redibujar();
     refrescar();
-    if (reducida) alert('La imagen era muy grande y se redujo a 4096 px. Al guardar se creará una copia.');
+    if (reducida) alert(tr('La imagen era muy grande y se redujo a 4096 px. Al guardar se creará una copia.'));
   } catch {
-    alert('No se pudo abrir el archivo.');
+    alert(tr('No se pudo abrir el archivo.'));
   }
 }
 function nuevo() {
@@ -422,6 +422,6 @@ async function grabacionAVideo(boton) {
   }
   grabador.stop();
   await fin;
-  descargar('grabacion.webm', new Blob(trozos, { type: 'video/webm' }));
+  descargar(tr('grabacion') + '.webm', new Blob(trozos, { type: 'video/webm' }));
   boton.disabled = false;
 }

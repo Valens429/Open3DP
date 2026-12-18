@@ -2,6 +2,11 @@ const { app, BrowserWindow, Menu, ipcMain, dialog, clipboard, ClipboardItem } = 
 const fs = require('fs/promises');
 const path = require('path');
 
+// La interfaz avisa de su idioma para los diálogos de Windows.
+let ingles = false;
+const tr = (es, en) => (ingles ? en : es);
+ipcMain.on('idioma', (_e, codigo) => { ingles = codigo === 'en'; });
+
 const ABRIBLES = /\.(png|jpe?g|webp|o3dp)$/i;
 const pendientes = new Map(); // id de la ventana -> archivo que debe abrir al cargar
 
@@ -28,19 +33,19 @@ function createWindow(archivo) {
   win.loadFile(path.join(__dirname, 'src', 'index.html'));
   win.webContents.on('will-prevent-unload', event => {
     const salir = dialog.showMessageBoxSync(win, {
-      type: 'question', buttons: ['Cancelar', 'Salir sin guardar'], defaultId: 0, cancelId: 0,
-      title: 'Open3DP', message: 'Hay cambios sin guardar.',
+      type: 'question', buttons: [tr('Cancelar', 'Cancel'), tr('Salir sin guardar', 'Quit without saving')], defaultId: 0, cancelId: 0,
+      title: 'Open3DP', message: tr('Hay cambios sin guardar.', 'You have unsaved changes.'),
     });
     if (salir === 1) event.preventDefault();
   });
 }
 
-const FILTROS = {
-  o3dp: { name: 'Proyecto Open3DP', extensions: ['o3dp'] },
-  png: { name: 'Imagen PNG', extensions: ['png'] },
-  jpg: { name: 'Imagen JPG', extensions: ['jpg', 'jpeg'] },
-  webp: { name: 'Imagen WebP', extensions: ['webp'] },
-};
+const filtro = tipo => ({
+  o3dp: { name: tr('Proyecto Open3DP', 'Open3DP project'), extensions: ['o3dp'] },
+  png: { name: tr('Imagen PNG', 'PNG image'), extensions: ['png'] },
+  jpg: { name: tr('Imagen JPG', 'JPG image'), extensions: ['jpg', 'jpeg'] },
+  webp: { name: tr('Imagen WebP', 'WebP image'), extensions: ['webp'] },
+}[tipo]);
 ipcMain.handle('archivo-inicial', async event => {
   const ruta = pendientes.get(event.sender.id);
   pendientes.delete(event.sender.id);
@@ -48,7 +53,7 @@ ipcMain.handle('archivo-inicial', async event => {
   try { return { ruta, datos: await fs.readFile(ruta) }; } catch { return { ruta, datos: null }; }
 });
 ipcMain.handle('elegir-ruta', async (event, nombre, tipo) => {
-  const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), { defaultPath: nombre, filters: [FILTROS[tipo]] });
+  const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), { defaultPath: nombre, filters: [filtro(tipo)] });
   return r.canceled ? null : r.filePath;
 });
 // Se escribe aparte y luego se renombra, para no dejar el original a medias si algo falla.

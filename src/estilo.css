@@ -180,3 +180,5 @@ body.en-menu #titulo { position: relative; z-index: 21; background: transparent;
 #bienvenida button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @keyframes bv-entra { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #bienvenida { animation: none; transition: none; } .bv-tarjeta { transition: none; } }
+
+.idioma { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }

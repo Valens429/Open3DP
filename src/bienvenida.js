@@ -42,7 +42,7 @@ async function imagenDelPortapapeles() {
 async function pegarEnNuevo() {
   let archivo = null;
   try { archivo = await imagenDelPortapapeles(); } catch { /* sin acceso al portapapeles */ }
-  if (!archivo) { $('#bv-aviso').textContent = 'No hay ninguna imagen en el portapapeles.'; return; }
+  if (!archivo) { $('#bv-aviso').textContent = tr('No hay ninguna imagen en el portapapeles.'); return; }
   cerrarBienvenida();
   await abrir(archivo, null);
   sucio = true;
@@ -70,6 +70,6 @@ addEventListener('keydown', e => {
 (async () => {
   const a = await nativo?.archivoInicial();
   if (!a) { if (bienvenidaActivada()) mostrarBienvenida(true); return; }
-  if (!a.datos) { alert('No se pudo abrir el archivo.'); return; }
+  if (!a.datos) { alert(tr('No se pudo abrir el archivo.')); return; }
   abrir(new File([a.datos], a.ruta.split(/[\\/]/).pop()), a.ruta);
 })();

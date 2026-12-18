@@ -2,6 +2,8 @@
 
 # Open3DP (O3DP)
 
+**Español** · [English](README.en.md)
+
 Editor de dibujo 2D y 3D para Windows, con una organización inspirada en Paint 3D, el programa que Microsoft dejó de ofrecer. Es un proyecto independiente, sin relación con Microsoft.
 
 ## Qué hace
@@ -13,6 +15,7 @@ Editor de dibujo 2D y 3D para Windows, con una organización inspirada en Paint 
 - **Selección, recorte y selección mágica** para separar un objeto del fondo.
 - Efectos de luz y tamaño del lienzo, con deshacer y rehacer.
 - Abre y guarda PNG, JPG, WebP y proyectos propios `.o3dp`.
+- **Español e inglés:** usa el idioma de Windows y se puede cambiar en Menú → Configuración → Idioma.
 
 Al abrirla aparece una pantalla de bienvenida (Nuevo, Abrir, Pegar) que se puede desactivar.
 
@@ -67,6 +70,7 @@ Electron, con HTML, CSS y JavaScript sin frameworks.
 
 - `main.js`, `preload.js`: ventana de Electron, guardado y portapapeles.
 - `src/index.html`, `src/estilo.css`: distribución de la interfaz.
+- `src/idioma.js`: textos en español e inglés.
 - `src/app.js`: documento, historial, vista y archivos.
 - `src/pinceles.js`: motor de trazos de cada pincel.
 - `src/objetos3d.js`: controles de los objetos 3D y la Vista 3D.

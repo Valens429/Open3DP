@@ -319,7 +319,7 @@ function panelMagico() {
     ];
   }
   const herramienta = (id, icono, texto) => {
-    const b = boton(`${icono}<span>${texto}</span>`, () => { magia.herramienta = id; refrescar(); }, { activo: magia.herramienta === id });
+    const b = boton(`${icono}<span>${tr(texto)}</span>`, () => { magia.herramienta = id; refrescar(); }, { activo: magia.herramienta === id });
     return b;
   };
   return [
