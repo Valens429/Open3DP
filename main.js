@@ -31,13 +31,8 @@ function createWindow(archivo) {
   if (archivo) pendientes.set(win.webContents.id, archivo);
   win.maximize();
   win.loadFile(path.join(__dirname, 'src', 'index.html'));
-  win.webContents.on('will-prevent-unload', event => {
-    const salir = dialog.showMessageBoxSync(win, {
-      type: 'question', buttons: [tr('Cancelar', 'Cancel'), tr('Salir sin guardar', 'Quit without saving')], defaultId: 0, cancelId: 0,
-      title: 'Open3DP', message: tr('Hay cambios sin guardar.', 'You have unsaved changes.'),
-    });
-    if (salir === 1) event.preventDefault();
-  });
+  // Con cambios sin guardar la ventana no se cierra: la interfaz pregunta y la cierra ella.
+  win.webContents.on('will-prevent-unload', () => win.webContents.send('pedir-cierre'));
 }
 
 const filtro = tipo => ({

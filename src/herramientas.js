@@ -13,12 +13,16 @@ function pintarCapa(ctx, capa) {
   ctx.restore();
 }
 
-// Píxeles conectados de color parecido al del punto.
-function zonaParecida(img, x, y) {
+// Píxeles conectados de color parecido al del punto. `tolerancia` va de 0 (idéntico) a 100 (todo).
+function zonaParecida(img, x, y, tolerancia) {
   const { width: w, height: h, data: d } = img;
-  const i0 = (y * w + x) * 4;
-  const base = d.slice(i0, i0 + 4);
-  const parecido = i => Math.abs(d[i] - base[0]) + Math.abs(d[i + 1] - base[1]) + Math.abs(d[i + 2] - base[2]) + Math.abs(d[i + 3] - base[3]) <= 96;
+  const limite = tolerancia * 2.55, i0 = (y * w + x) * 4, a0 = d[i0 + 3];
+  // El color pesa según su opacidad: dos píxeles transparentes son iguales.
+  const r0 = d[i0] * a0 / 255, g0 = d[i0 + 1] * a0 / 255, b0 = d[i0 + 2] * a0 / 255;
+  const parecido = i => {
+    const a = d[i + 3], k = a / 255;
+    return Math.abs(a - a0) <= limite && Math.abs(d[i] * k - r0) <= limite && Math.abs(d[i + 1] * k - g0) <= limite && Math.abs(d[i + 2] * k - b0) <= limite;
+  };
   const mascara = new Uint8Array(w * h);
   const pila = [y * w + x];
   mascara[pila[0]] = 1;
@@ -33,12 +37,19 @@ function zonaParecida(img, x, y) {
 const dentro = p => p.x >= 0 && p.y >= 0 && p.x < doc.w && p.y < doc.h;
 
 function rellenar(p) {
-  const img = pctx.getImageData(0, 0, paint.width, paint.height);
-  const mascara = zonaParecida(img, Math.floor(p.x * detalle), Math.floor(p.y * detalle));
-  const nuevo = [1, 3, 5].map(i => parseInt(estado.color.slice(i, i + 2), 16));
-  nuevo.push(Math.round(estado.opacidad * 2.55));
-  mascara.forEach((m, i) => { if (m) img.data.set(nuevo, i * 4); });
-  pctx.putImageData(img, 0, 0);
+  // Se compara lo que se ve: la pintura sobre el color del lienzo.
+  const visto = capaPintura().getContext('2d', { willReadFrequently: true });
+  if (doc.fondo !== null) { visto.fillStyle = doc.fondo; visto.fillRect(0, 0, doc.w, doc.h); }
+  visto.drawImage(paint, 0, 0);
+  const mascara = zonaParecida(visto.getImageData(0, 0, doc.w, doc.h), Math.floor(p.x), Math.floor(p.y), estado.tolerancia);
+  const mancha = visto.createImageData(doc.w, doc.h);
+  const color = [...[1, 3, 5].map(i => parseInt(estado.color.slice(i, i + 2), 16)), 255];
+  mascara.forEach((m, i) => { if (m) mancha.data.set(color, i * 4); });
+  visto.putImageData(mancha, 0, 0);
+  pctx.save();
+  if (estado.tipoRelleno === 'transparente') pctx.globalCompositeOperation = 'destination-out';
+  pintarCapa(pctx, visto.canvas);
+  pctx.restore();
 }
 function gotero(p) {
   if (!dentro(p)) return;
@@ -135,17 +146,16 @@ function levantar(rect, mascara) {
   if (w < 2 || h < 2) return;
   const antes = foto();
   guardarPaso(antes);
-  const K = detalle, px = x * K, py = y * K, pw = w * K, ph = h * K;
-  const img = nuevoCanvas(pw, ph);
+  const img = nuevoCanvas(w, h);
   const c = img.getContext('2d');
   if (mascara) {
     const todo = pctx.getImageData(0, 0, paint.width, paint.height);
-    const parte = c.createImageData(pw, ph);
-    for (let j = 0; j < ph; j++) {
-      for (let i = 0; i < pw; i++) {
-        const k = (py + j) * paint.width + px + i;
+    const parte = c.createImageData(w, h);
+    for (let j = 0; j < h; j++) {
+      for (let i = 0; i < w; i++) {
+        const k = (y + j) * paint.width + x + i;
         if (mascara[k]) {
-          parte.data.set(todo.data.subarray(k * 4, k * 4 + 4), (j * pw + i) * 4);
+          parte.data.set(todo.data.subarray(k * 4, k * 4 + 4), (j * w + i) * 4);
           todo.data.fill(0, k * 4, k * 4 + 4);
         }
       }
@@ -153,7 +163,7 @@ function levantar(rect, mascara) {
     c.putImageData(parte, 0, 0);
     pctx.putImageData(todo, 0, 0);
   } else {
-    c.drawImage(paint, px, py, pw, ph, 0, 0, pw, ph);
+    c.drawImage(paint, x, y, w, h, 0, 0, w, h);
     pctx.clearRect(x, y, w, h);
   }
   flotante = { img, x, y, w, h, ang: 0, origen: { x, y, w, h }, antes };
@@ -182,12 +192,11 @@ function sinGiro(p, c) {
   return { x: cx + (p.x - cx) * cos + (p.y - cy) * sin, y: cy - (p.x - cx) * sin + (p.y - cy) * cos };
 }
 // Copia de la selección tal como se ve, con su tamaño y giro.
-function imagenDeSeleccion(k = 1) {
+function imagenDeSeleccion() {
   const f = flotante, cos = Math.abs(Math.cos(f.ang || 0)), sin = Math.abs(Math.sin(f.ang || 0));
   const w = Math.max(1, f.w * cos + f.h * sin), h = Math.max(1, f.w * sin + f.h * cos);
-  const img = nuevoCanvas(Math.round(w * k), Math.round(h * k));
+  const img = nuevoCanvas(Math.round(w), Math.round(h));
   const x = img.getContext('2d');
-  x.scale(k, k);
   dibujarFlotante(x, { ...f, x: (w - f.w) / 2, y: (h - f.h) / 2 });
   return img;
 }
@@ -200,13 +209,26 @@ function soltarSeleccion() {
   if (igual && pasado.at(-1) === f.antes) { pasado.pop(); botonesHistorial(); }
   pintarUI();
 }
-function pegarImagen(fuente) {
+// Dónde cae lo que se pega: bajo el cursor o, si está fuera del dibujo, en el centro de lo que se ve.
+let raton = null; // última posición sobre la zona de dibujo
+addEventListener('pointermove', e => { raton = e.target.closest?.('#viewport') ? { clientX: e.clientX, clientY: e.clientY } : null; }, true);
+function puntoDePegado(e = raton) {
+  if (enVista3D()) return { x: doc.w / 2, y: doc.h / 2 };
+  const r = $('#viewport').getBoundingClientRect();
+  const p = punto(e ?? { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 });
+  return { x: Math.min(doc.w, Math.max(0, p.x)), y: Math.min(doc.h, Math.max(0, p.y)) };
+}
+function pegarImagen(fuente, centro = puntoDePegado()) {
+  if (enVista3D()) vista3D(false);
   terminarPendientes();
   guardarPaso();
   const k = Math.min(1, doc.w / fuente.width, doc.h / fuente.height);
   const img = nuevoCanvas(fuente.width, fuente.height);
   img.getContext('2d').drawImage(fuente, 0, 0);
-  flotante = { img, x: 0, y: 0, w: Math.round(fuente.width * k), h: Math.round(fuente.height * k), ang: 0, origen: {}, cambiada: true };
+  const w = Math.max(1, Math.round(fuente.width * k)), h = Math.max(1, Math.round(fuente.height * k));
+  // Sin salirse del lienzo, para no perder los bordes.
+  const x = Math.round(Math.min(doc.w - w, Math.max(0, centro.x - w / 2))), y = Math.round(Math.min(doc.h - h, Math.max(0, centro.y - h / 2)));
+  flotante = { img, x, y, w, h, ang: 0, origen: {}, cambiada: true };
   abierto = 'seleccion';
   estado.modo = 'seleccionar';
   pintarUI();
@@ -239,18 +261,23 @@ function eliminar() {
   }
 }
 async function pegar() {
-  if (portapapeles?.objeto) { agregarObjeto({ ...clonar(portapapeles.objeto), x: portapapeles.objeto.x + 30, y: portapapeles.objeto.y + 30 }); return; }
+  const centro = puntoDePegado(); // antes de esperar al portapapeles: el cursor puede moverse
+  if (portapapeles?.objeto) {
+    const o = portapapeles.objeto;
+    agregarObjeto({ ...clonar(o), ...(enVista3D() ? { x: o.x + 30, y: o.y + 30 } : centro) });
+    return;
+  }
   let url = nativo ? await nativo.leerImagen() : null;
   if (!url && !nativo) {
     try {
       for (const item of await navigator.clipboard.read()) {
         const tipo = item.types.find(t => t.startsWith('image/'));
-        if (tipo) { pegarImagen(await imagenDeArchivo(await item.getType(tipo))); return; }
+        if (tipo) { pegarImagen(await imagenDeArchivo(await item.getType(tipo)), centro); return; }
       }
     } catch { /* sin permiso de portapapeles: se usa la copia interna */ }
   }
-  if (url) pegarImagen(await cargarImagen(url));
-  else if (portapapeles?.img) pegarImagen(portapapeles.img);
+  if (url) pegarImagen(await cargarImagen(url), centro);
+  else if (portapapeles?.img) pegarImagen(portapapeles.img, centro);
 }
 function transformarSeleccion(tipo) {
   if (!flotante) return;
@@ -276,7 +303,7 @@ function quitarFondo() {
   const { width: w, height: h } = img;
   const fondo = new Uint8Array(w * h);
   for (const [x, y] of [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1], [w >> 1, 0], [w >> 1, h - 1], [0, h >> 1], [w - 1, h >> 1]]) {
-    if (!fondo[y * w + x]) zonaParecida(img, x, y).forEach((m, i) => { if (m) fondo[i] = 1; });
+    if (!fondo[y * w + x]) zonaParecida(img, x, y, 12).forEach((m, i) => { if (m) fondo[i] = 1; });
   }
   fondo.forEach((m, i) => { if (m) img.data[i * 4 + 3] = 0; });
   c.putImageData(img, 0, 0);
@@ -287,12 +314,12 @@ function quitarFondo() {
 // Convierte la selección en una pieza 3D plana con la imagen como textura.
 function hacer3D() {
   if (!flotante || !r3d) return;
-  const f = flotante, img = imagenDeSeleccion(detalle);
+  const f = flotante, img = imagenDeSeleccion();
   flotante = null; // el paso anterior al levantarla ya está en el historial
   const lado = Math.max(img.width, img.height);
   doc.objetos.push({
     tipo: 'placa', textura: R3D.registrarTextura(img), dim: [img.width / lado, img.height / lado],
-    x: f.x + f.w / 2, y: f.y + f.h / 2, z: lado / detalle * 0.03, size: lado / detalle, rot: [0, 0, 0], esp: [1, 1, 1], color: estado.color,
+    x: f.x + f.w / 2, y: f.y + f.h / 2, z: lado * 0.03, size: lado, rot: [0, 0, 0], esp: [1, 1, 1], color: estado.color,
   });
   seleccion = doc.objetos.length - 1;
   estado.modo = 'seleccionar';

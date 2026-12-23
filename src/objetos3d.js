@@ -209,15 +209,8 @@ function dibujarEscena() {
   if (!W || !H) return;
   for (const c of [escena, escenaUI]) if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
   if (texturaVieja) {
-    const img = componer(false);
-    lienzoTex.width = doc.w * detalle; lienzoTex.height = doc.h * detalle;
-    const x = lienzoTex.getContext('2d');
-    // La pintura se copia a resolución completa; el fondo y el tinte salen de la composición.
-    if (doc.filtro) x.drawImage(img, 0, 0, lienzoTex.width, lienzoTex.height);
-    else {
-      if (doc.fondo !== null) { x.fillStyle = doc.fondo; x.fillRect(0, 0, lienzoTex.width, lienzoTex.height); }
-      x.drawImage(paint, 0, 0);
-    }
+    lienzoTex.width = doc.w; lienzoTex.height = doc.h;
+    lienzoTex.getContext('2d').drawImage(componer(false), 0, 0);
     r3dEscena.actualizar('lienzo');
     texturaVieja = false;
   }
@@ -244,7 +237,7 @@ function vista3D(activar) {
   $('#escena3d').classList.toggle('hidden', !activar);
   texturaVieja = true;
   if (activar) Object.assign(camara, { giro: 30, altura: 18, zoom: 1, x: 0, y: 0 });
-  zoomVisible(activar ? camara.zoom : zoom);
+  zoomVisible(activar ? camara.zoom : zoom * escalaPantalla());
   pintarUI();
 }
 const enVista3D = () => $('#viewport').classList.contains('en3d');

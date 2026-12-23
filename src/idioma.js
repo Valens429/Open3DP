@@ -31,13 +31,14 @@ const INGLES = {
   // Avisos
   'No se pudo guardar el archivo.': 'The file could not be saved.', 'No se pudo abrir el archivo.': 'The file could not be opened.',
   'La imagen era muy grande y se redujo a 4096 px. Al guardar se creará una copia.': 'The image was very large and was reduced to 4096 px. Saving will create a copy.',
-  'Hay cambios sin guardar. ¿Crear un dibujo nuevo de todos modos?': 'You have unsaved changes. Create a new drawing anyway?',
-  'Hay cambios sin guardar. ¿Abrir de todos modos?': 'You have unsaved changes. Open anyway?',
+  '¿Quieres guardar tu trabajo?': 'Do you want to save your work?', 'No guardar': "Don't save",
+  'Algunos cambios realizados a {ruta} no se guardaron.': 'Some changes to {ruta} were not saved.',
+  'Este dibujo todavía no se guardó.': 'This drawing has not been saved yet.',
   // Pinceles y color
   'Pinceles': 'Brushes', 'Marcador': 'Marker', 'Pluma de caligrafía (según la velocidad)': 'Calligraphy pen (follows speed)', 'Pincel de óleo': 'Oil brush',
   'Acuarela': 'Watercolor', 'Lápiz de píxeles': 'Pixel pencil', 'Lápiz': 'Pencil', 'Borrador': 'Eraser', 'Crayón': 'Crayon', 'Aerosol': 'Spray can', 'Relleno': 'Fill',
   'Grosor y opacidad': 'Thickness and opacity', 'Grosor': 'Thickness', 'Opacidad': 'Opacity', 'píxeles': 'pixels', 'Color': 'Color',
-  'Color personalizado': 'Custom color', 'Cuentagotas': 'Eyedropper',
+  'Color personalizado': 'Custom color', 'Tipo de relleno': 'Fill type', 'Color (predeterminado)': 'Color (default)', 'Transparente': 'Transparent', 'Tolerancia': 'Tolerance', 'Cuentagotas': 'Eyedropper',
   // Formas
   'Formas 2D': '2D shapes', 'Formas': 'Shapes', 'Línea y curva': 'Line and curve', 'Formas en 2D': '2D shapes', 'Relleno y trazo': 'Fill and outline', 'Contorno': 'Outline',
   'Arrastra en el lienzo. Con Shift la forma mantiene proporciones.': 'Drag on the canvas. Hold Shift to keep the proportions.',
@@ -53,7 +54,7 @@ const INGLES = {
   'Elige una figura y arrastra en el lienzo para crearla. Los garabatos se dibujan. El grosor del tubo es el del pincel.': 'Pick a shape and drag on the canvas to create it. Doodles are drawn. The tube uses the brush thickness.',
   'Tamaño y giro': 'Size and rotation', 'Tamaño': 'Size', 'Girar X': 'Rotate X', 'Girar Y': 'Rotate Y', 'Girar Z': 'Rotate Z', 'Profundidad': 'Depth',
   // Texto
-  'Texto': 'Text', 'Tipo de texto': 'Text type', 'Texto 2D': '2D text', 'Texto 3D': '3D text', 'Formato': 'Format', 'Color del texto': 'Text color',
+  'Texto': 'Text', 'Tipo de texto': 'Text type', 'Texto 2D': '2D text', 'Texto 3D': '3D text', 'Formato': 'Format', 'Color del texto': 'Text color', 'Tipografía': 'Font',
   'Negrita': 'Bold', 'Cursiva': 'Italic', 'Subrayado': 'Underline', 'Alinear': 'Align', 'Relleno de fondo': 'Background fill',
   'Haz clic en el lienzo, escribe y haz clic fuera para fijar el texto. Esc cancela.': 'Click the canvas, type, and click outside to place the text. Esc cancels.',
   // Efectos y lienzo

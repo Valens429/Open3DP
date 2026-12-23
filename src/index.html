@@ -101,6 +101,16 @@
     </div>
   </div>
 
+  <dialog id="aviso-guardar" aria-labelledby="ag-titulo" aria-describedby="ag-texto">
+    <h2 id="ag-titulo">¿Quieres guardar tu trabajo?</h2>
+    <p id="ag-texto"></p>
+    <form method="dialog">
+      <button value="guardar">Guardar</button>
+      <button value="no">No guardar</button>
+      <button value="">Cancelar</button>
+    </form>
+  </dialog>
+
   <input type="file" id="file" accept=".o3dp,image/*" hidden>
   <img id="impresion" alt="">
 

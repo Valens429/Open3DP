@@ -9,7 +9,8 @@ Editor de dibujo 2D y 3D para Windows, con una organización inspirada en Paint 
 ## Qué hace
 
 - **Pinceles:** marcador, pluma, óleo, acuarela, píxel, lápiz, borrador, crayón, aerosol y relleno.
-- **Formas 2D y texto**, también en 3D.
+- **Formas 2D y texto**, también en 3D, con las tipografías instaladas en el equipo.
+- **Arrastrar y soltar:** las imágenes caen donde se sueltan, y lo pegado aparece bajo el cursor.
 - **Formas 3D:** sólidos, figuras, modelos y garabatos que se crean arrastrando sobre el lienzo.
 - **Vista 3D** con cámara en perspectiva.
 - **Selección, recorte y selección mágica** para separar un objeto del fondo.

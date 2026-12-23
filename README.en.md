@@ -9,7 +9,8 @@ A 2D and 3D drawing editor for Windows, laid out like Paint 3D, the program Micr
 ## What it does
 
 - **Brushes:** marker, calligraphy pen, oil, watercolor, pixel, pencil, eraser, crayon, spray can and fill.
-- **2D shapes and text**, also text in 3D.
+- **2D shapes and text**, also text in 3D, with the fonts installed on your computer.
+- **Drag and drop:** images land where you drop them, and pasted content appears under the cursor.
 - **3D shapes:** solids, figures, models and doodles, created by dragging on the canvas.
 - **3D view** with a perspective camera.
 - **Select, crop and magic select** to separate an object from its background.

@@ -14,6 +14,7 @@ const estado = {
   pestana: 'pinceles', modo: null, // modo: null | 'seleccionar' | 'magica' | 'recortar' | 'gotero'
   pincel: 'marcador', forma: 'elipse', objeto3d: 'cubo', texto3d: false,
   color: '#3f48cc', opacidad: 100, relleno: false, propios: [],
+  tolerancia: 15, tipoRelleno: 'color', // cubo; tipoRelleno: 'color' | 'transparente'
   fuente: 'Segoe UI', tamTexto: 48, negrita: false, cursiva: false, subrayado: false, alinear: 'left', fondoTexto: false,
   bloquear: false, escalarImagen: false, unidad: 'px', reflejo: true,
 };
@@ -24,13 +25,8 @@ let seleccion = -1;      // objeto 3D seleccionado
 let flotante = null;     // selección 2D levantada del lienzo
 let recorte = null;      // rectángulo de recorte
 let zoom = 1, sucio = false, rutaProyecto = null;
-// La pintura se guarda al doble de resolución para que no se emborrone al acercar.
-let detalle = 2;
-function capaPintura() {
-  const c = nuevoCanvas(doc.w * detalle, doc.h * detalle);
-  c.getContext('2d').setTransform(detalle, 0, 0, detalle, 0, 0);
-  return c;
-}
+// Un píxel del lienzo es un píxel de la imagen: así abrir y guardar no la altera.
+const capaPintura = () => nuevoCanvas(doc.w, doc.h);
 
 const luz = () => {
   const a = doc.luzAng * Math.PI / 180;
@@ -106,9 +102,8 @@ function irAPaso(n) {
 
 /* ---------- Lienzo y vista ---------- */
 function ajustarLienzo() {
-  detalle = doc.w * doc.h <= 2.4e6 && Math.max(doc.w, doc.h) <= 4096 ? 2 : 1;
-  if (paint.width !== doc.w * detalle || paint.height !== doc.h * detalle) { paint.width = doc.w * detalle; paint.height = doc.h * detalle; }
-  pctx.setTransform(detalle, 0, 0, detalle, 0, 0);
+  if (paint.width !== doc.w || paint.height !== doc.h) { paint.width = doc.w; paint.height = doc.h; }
+  pctx.imageSmoothingQuality = 'high';
   texturaVieja = true;
   lienzo.classList.toggle('transparente', doc.fondo === null);
   lienzo.classList.toggle('oculto', !doc.verLienzo);
@@ -119,9 +114,9 @@ function ajustarLienzo() {
 // El lienzo se coloca libremente: `desp` es su desplazamiento respecto al centro.
 let desp = { x: 0, y: 0 };
 function colocar() {
-  // En píxeles enteros: una posición con decimales desenfoca todo el dibujo.
-  const v = $('#viewport'), w = $('#stage-wrap');
-  const x = Math.round((v.clientWidth - doc.w * zoom) / 2 + desp.x), y = Math.round((v.clientHeight - doc.h * zoom) / 2 + desp.y);
+  // En píxeles enteros de la pantalla: una posición con decimales desenfoca todo el dibujo.
+  const v = $('#viewport'), w = $('#stage-wrap'), dpr = window.devicePixelRatio || 1;
+  const x = Math.round(((v.clientWidth - doc.w * zoom) / 2 + desp.x) * dpr) / dpr, y = Math.round(((v.clientHeight - doc.h * zoom) / 2 + desp.y) * dpr) / dpr;
   w.style.transform = `translate(${x}px, ${y}px)`;
   encuadrarUI(x, y);
 }
@@ -149,12 +144,15 @@ function ajustarResolucion() {
   };
   const eg = Math.min(Math.max(real, 1), Math.sqrt(12e6 / (doc.w * doc.h)));
   if (poner(glc, doc.w * eg, doc.h * eg)) dibujarObjetos();
-  stage.classList.toggle('pixelado', real >= detalle * 2);
+  // Al acercar se ven los píxeles tal cual, sin suavizar.
+  stage.classList.toggle('pixelado', real > 1.001);
 }
 const opcionesFrente = () => ({ ancho: doc.w, alto: doc.h });
 function dibujarObjetos(lista = doc.objetos) {
   if (r3d) r3d.dibujar(lista, luz(), opcionesFrente());
 }
+// 100% es un píxel de la imagen por píxel de la pantalla, también con la escala de Windows.
+const escalaPantalla = () => window.devicePixelRatio || 1;
 function zoomVisible(z) {
   $('#zoom').value = Math.round(Math.log10(z) * 100);
   $('#zoom-label').textContent = Math.round(z * 100) + '%';
@@ -171,7 +169,7 @@ function aplicarZoom(z, foco) {
   stage.style.width = doc.w * zoom + 'px';
   stage.style.height = doc.h * zoom + 'px';
   ajustarResolucion();
-  if (!enVista3D()) zoomVisible(zoom);
+  if (!enVista3D()) zoomVisible(zoom * escalaPantalla());
   colocar();
   if (textoPos) estiloTexto();
   pintarUI();
@@ -184,7 +182,7 @@ function mover_vista(dx, dy) {
 function ajustarZoom() {
   const v = $('#viewport');
   desp = { x: 0, y: 0 };
-  aplicarZoom(Math.min(1, (v.clientWidth - 4) / (doc.w + 2 * MARGEN), (v.clientHeight - 4) / (doc.h + 2 * MARGEN)));
+  aplicarZoom(Math.min(1 / escalaPantalla(), (v.clientWidth - 4) / (doc.w + 2 * MARGEN), (v.clientHeight - 4) / (doc.h + 2 * MARGEN)));
 }
 function redibujar() {
   texturaVieja = true;

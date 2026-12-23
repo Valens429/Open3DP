@@ -156,20 +156,20 @@ function magiaListo() {
   if (x1 < 0) { cancelarMagia(); return; }
   const antes = foto();
   guardarPaso(antes);
-  const w = x1 - x0 + 1, h = y1 - y0 + 1, K = detalle;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1;
 
-  // La máscara como imagen, para recortar con bordes suavizados.
+  // La máscara como imagen, para recortar.
   const forma = nuevoCanvas(W, H).getContext('2d');
   const datos = forma.createImageData(W, H);
   mascara.forEach((v, i) => { if (v) datos.data[i * 4 + 3] = 255; });
   forma.putImageData(datos, 0, 0);
 
-  const img = nuevoCanvas(w * K, h * K), c = img.getContext('2d');
+  const img = nuevoCanvas(w, h), c = img.getContext('2d');
   // Sin fondo, el recorte lleva solo lo pintado: nada de blanco alrededor.
-  if (doc.fondo !== null) c.drawImage(imagen, x0, y0, w, h, 0, 0, w * K, h * K);
-  c.drawImage(paint, x0 * K, y0 * K, w * K, h * K, 0, 0, w * K, h * K);
+  if (doc.fondo !== null) c.drawImage(imagen, x0, y0, w, h, 0, 0, w, h);
+  c.drawImage(paint, x0, y0, w, h, 0, 0, w, h);
   c.globalCompositeOperation = 'destination-in';
-  c.drawImage(forma.canvas, x0, y0, w, h, 0, 0, w * K, h * K);
+  c.drawImage(forma.canvas, x0, y0, w, h, 0, 0, w, h);
 
   // El hueco se agranda un poco para no dejar un halo del objeto.
   const gordo = new Uint8Array(mascara);

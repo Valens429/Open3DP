@@ -9,5 +9,6 @@ contextBridge.exposeInMainWorld('escritorio', {
   copiarImagen: url => ipcRenderer.invoke('copiar-imagen', url),
   leerImagen: () => ipcRenderer.invoke('leer-imagen'),
   temaTitulo: claro => ipcRenderer.send('tema-titulo', claro),
+  alCerrar: fn => ipcRenderer.on('pedir-cierre', () => fn()),
   rutaDe: archivo => webUtils.getPathForFile(archivo),
 });

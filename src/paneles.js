@@ -102,11 +102,53 @@ function panelColor() {
     libre,
   ];
 }
+const conCubo = () => estado.pestana === 'pinceles' && estado.pincel === 'relleno';
 function panelTrazo() {
+  if (conCubo()) {
+    return [
+      sub('Tipo de relleno'),
+      desplegable([['color', 'Color (predeterminado)'], ['transparente', 'Transparente']], estado.tipoRelleno, v => { estado.tipoRelleno = v; }),
+      deslizador('Tolerancia', 0, 100, estado.tolerancia, v => { estado.tolerancia = v; }, null, '%'),
+      deslizador('Opacidad', 1, 100, estado.opacidad, v => { estado.opacidad = v; }, null, '%'),
+    ];
+  }
   return [
     deslizador('Grosor', 1, 100, estado.grosor, v => { estado.grosor = v; }, null, 'píxeles'),
     deslizador('Opacidad', 1, 100, estado.opacidad, v => { estado.opacidad = v; }, null, '%'),
   ];
+}
+// Tipografías instaladas en el equipo; las básicas quedan si Windows no da la lista.
+let fuentes = ['Segoe UI', 'Arial', 'Georgia', 'Times New Roman', 'Consolas', 'Comic Sans MS', 'Impact'];
+let fuentesPedidas = false;
+// Una tipografía existe si no se dibuja con las de reserva.
+function existeFuente(nombre) {
+  const x = existeFuente.lienzo ??= nuevoCanvas(8, 8).getContext('2d');
+  const ancho = f => { x.font = `48px ${f}`; return x.measureText('Hamburgo iiWW 123').width; };
+  return ['monospace', 'serif'].every(r => ancho(`"${nombre}", ${r}`) !== ancho(r));
+}
+async function cargarFuentes() {
+  if (fuentesPedidas || !window.queryLocalFonts) return;
+  fuentesPedidas = true;
+  try {
+    const caras = await queryLocalFonts();
+    if (!caras.length) return;
+    // Las variantes de peso van aparte ("Arial Black", "Calibri Light"); negrita y cursiva tienen su botón.
+    const variantes = caras.filter(f => !/italic|oblique|^(regular|normal|bold)$/i.test(f.style)).map(f => `${f.family} ${f.style}`).filter(existeFuente);
+    fuentes = [...new Set([...caras.map(f => f.family), ...variantes])].sort((a, b) => a.localeCompare(b));
+    if (abierto && estado.pestana === 'texto') refrescar();
+  } catch { fuentesPedidas = false; }
+}
+// Cada nombre se ve con su letra, salvo las de símbolos, que no se podrían leer.
+const DE_SIMBOLOS = /dings|symbol|icons|mdl2|marlett|emoji|extra$/i;
+function selectorFuente(cambiar) {
+  const s = el('select', { title: tr('Tipografía') }, ...fuentes.map(f => {
+    const o = el('option', { value: f, textContent: f });
+    if (!DE_SIMBOLOS.test(f)) o.style.fontFamily = `"${f}"`;
+    return o;
+  }));
+  s.value = estado.fuente;
+  s.onchange = () => { estado.fuente = s.value; cambiar(); };
+  return s;
 }
 function panelTexto() {
   const cambiar = () => { if (textoPos) estiloTexto(); refrescar(); };
@@ -116,7 +158,7 @@ function panelTexto() {
   const color = el('input', { type: 'color', value: estado.color, title: tr('Color del texto') });
   color.onchange = () => elegirColor(color.value);
   const partes = [
-    desplegable(['Segoe UI', 'Arial', 'Georgia', 'Times New Roman', 'Consolas', 'Comic Sans MS', 'Impact'].map(f => [f, f]), estado.fuente, v => { estado.fuente = v; cambiar(); }),
+    selectorFuente(cambiar),
     fila(tam, color),
   ];
   if (!estado.texto3d) {
@@ -293,8 +335,8 @@ function secciones() {
   }
   switch (estado.pestana) {
     case 'pinceles': return [
-      ['herramienta', svgPincel(estado.pincel), 'Pinceles', () => [rejilla(PINCELES, estado.pincel, id => { estado.pincel = id; estado.modo = null; refrescar(); }, svgPincel)]],
-      ['ajustes', icono('ajustes'), 'Grosor y opacidad', panelTrazo],
+      ['herramienta', svgPincel(estado.pincel), 'Pinceles', () => [rejilla(PINCELES, estado.pincel, id => { estado.pincel = id; estado.modo = null; refrescar(); }, svgPincel), ...panelTrazo()]],
+      ['ajustes', icono('ajustes'), conCubo() ? 'Relleno' : 'Grosor y opacidad', panelTrazo],
       color,
     ];
     case 'formas': return [
@@ -369,6 +411,7 @@ function cambiarPestana(id) {
   abierto = null;
   estado.pestana = id;
   estado.modo = null;
+  if (id === 'texto') cargarFuentes();
   if (id !== 'tresd') seleccion = -1;
   $('#historial').classList.add('hidden');
   pintarUI();
@@ -432,10 +475,27 @@ function mostrarPagina(id) {
   $('#menu-contenido').replaceChildren(...PAGINAS[id]());
   document.querySelectorAll('#menu-lista button').forEach(b => b.classList.toggle('active', b.dataset.id === id));
 }
+// Pregunta antes de perder cambios. Devuelve false si se cancela, o si no se llegó a guardar.
+const avisoGuardar = $('#aviso-guardar');
+avisoGuardar.addEventListener('keydown', e => e.stopPropagation()); // los atajos del dibujo no actúan aquí
+async function puedeSeguir() {
+  if (!sucio) return true;
+  if (avisoGuardar.open) return false;
+  $('#ag-texto').textContent = rutaProyecto
+    ? tr('Algunos cambios realizados a {ruta} no se guardaron.').replace('{ruta}', () => rutaProyecto)
+    : tr('Este dibujo todavía no se guardó.');
+  avisoGuardar.returnValue = '';
+  avisoGuardar.showModal();
+  await new Promise(ok => avisoGuardar.addEventListener('close', ok, { once: true }));
+  if (avisoGuardar.returnValue === 'guardar') return guardarProyecto();
+  if (avisoGuardar.returnValue !== 'no') return false;
+  sucio = false;
+  return true;
+}
 async function pulsarMenu(id) {
   if (id === 'atras') cerrarMenu();
   else if (id === 'nuevo') {
-    if (sucio && !confirm(tr('Hay cambios sin guardar. ¿Crear un dibujo nuevo de todos modos?'))) return;
+    if (!await puedeSeguir()) return;
     nuevo(); cerrarMenu();
   } else if (id === 'guardar') { if (await guardarProyecto()) cerrarMenu(); }
   else if (id === 'imprimir') { cerrarMenu(); imprimir(); }
@@ -481,7 +541,7 @@ $('#btn-vista3d').onclick = () => { cerrarEmergentes(); vista3D(!enVista3D()); }
 $('#btn-ayuda').onclick = e => alert(e.currentTarget.title);
 $('#btn-mas').onclick = () => (enVista3D() ? vista3D(true) : ajustarZoom());
 $('#btn-mas').title = tr('Ajustar a la ventana');
-const cambiarZoom = f => (enVista3D() ? zoomCamara(f(camara.zoom)) : aplicarZoom(f(zoom)));
+const cambiarZoom = f => (enVista3D() ? zoomCamara(f(camara.zoom)) : aplicarZoom(f(zoom * escalaPantalla()) / escalaPantalla()));
 $('#zoom').oninput = e => cambiarZoom(() => 10 ** (e.target.value / 100));
 $('#zoom-in').onclick = () => cambiarZoom(z => z * 1.2);
 $('#zoom-out').onclick = () => cambiarZoom(z => z / 1.2);
@@ -493,10 +553,43 @@ $('#file').onchange = async e => {
   cerrarMenu();
   if (insertando && !f.name.toLowerCase().endsWith('.o3dp')) {
     try { pegarImagen(await imagenDeArchivo(f)); } catch { alert(tr('No se pudo abrir el archivo.')); }
-  } else if (!sucio || confirm(tr('Hay cambios sin guardar. ¿Abrir de todos modos?'))) {
+  } else if (await puedeSeguir()) {
     abrir(f);
   }
 };
+
+// Arrastrar archivos desde Windows o el navegador: las imágenes caen donde se sueltan.
+const traeArchivos = e => e.dataTransfer?.types.includes('Files');
+const marcarSoltar = ver => document.body.classList.toggle('soltando', ver);
+addEventListener('dragover', e => {
+  if (!traeArchivos(e)) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'copy';
+  marcarSoltar(true);
+});
+addEventListener('dragleave', e => { if (!e.relatedTarget) marcarSoltar(false); });
+addEventListener('drop', async e => {
+  marcarSoltar(false);
+  if (!traeArchivos(e)) return;
+  e.preventDefault();
+  const archivos = [...e.dataTransfer.files];
+  const proyecto = archivos.find(f => f.name.toLowerCase().endsWith('.o3dp'));
+  // Sobre la bienvenida se abre; sobre el dibujo se inserta.
+  const abrirlo = proyecto ?? (bienvenidaAbierta() ? archivos[0] : null);
+  if (!archivos.length) return;
+  const centro = puntoDePegado(e.target.closest?.('#viewport') ? e : null);
+  cerrarBienvenida();
+  cerrarMenu();
+  if (abrirlo) {
+    if (await puedeSeguir()) abrir(abrirlo);
+    return;
+  }
+  let fallo = false;
+  for (const [i, f] of archivos.entries()) {
+    try { pegarImagen(await imagenDeArchivo(f), { x: centro.x + 24 * i, y: centro.y + 24 * i }); } catch { fallo = true; }
+  }
+  if (fallo) alert(tr('No se pudo abrir el archivo.'));
+});
 
 ui.addEventListener('pointerdown', bajar);
 ui.addEventListener('pointermove', mover);
@@ -584,6 +677,7 @@ textInput.addEventListener('paste', e => e.stopPropagation());
 
 addEventListener('resize', () => { if (abierto) refrescar(); });
 addEventListener('beforeunload', e => { if (sucio) e.preventDefault(); });
+nativo?.alCerrar(async () => { if (await puedeSeguir()) window.close(); });
 
 ajustarLienzo();
 ajustarZoom();
